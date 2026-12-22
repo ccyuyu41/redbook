@@ -41,5 +41,5 @@ Both are conditional jobs in `.github/workflows/npm-publish.yml`. Manual trigger
 
 - Uses `@steipete/sweet-cookie` to read browser cookies
 - Auto-discovers Chrome profiles via `~/Library/Application Support/Google/Chrome/Local State`
-- Keychain timeout patched to 30s in node_modules (upstream bug: hardcoded 3s)
+- Pass 30s timeout to sweet-cookie directly
 - `--chrome-profile` flag available as escape hatch, but auto-discovery handles most cases

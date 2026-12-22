@@ -139,8 +139,7 @@ export async function detectPlatform(
     cookies: XhsCookies;
   }>;
 
-  // No cookies on either domain → let the caller do a full extract (with CDP
-  // fallback for Windows) against the mainland default and surface its error.
+  // No cookies on either domain → let the caller do a full extract against the mainland default and surface its error.
   if (candidates.length === 0) {
     return { platform: PLATFORMS.xhs, cookies: null };
   }
@@ -175,24 +174,4 @@ export async function detectPlatform(
     )
   );
   return { platform: candidates[0].cfg, cookies: candidates[0].cookies };
-}
-
-/**
- * For the manual --cookie-string path: the user pasted cookies for one domain
- * but we don't know which. Try each backend's /user/me and use whichever
- * authenticates (default mainland).
- */
-export async function detectPlatformForCookies(
-  cookies: XhsCookies
-): Promise<PlatformConfig> {
-  const ids: PlatformId[] = looksGuest(cookies)
-    ? ["xhs", "rednote"]
-    : ["rednote", "xhs"];
-  for (const id of ids) {
-    if (await isAuthenticated(cookies, PLATFORMS[id])) {
-      log(kleur.dim(`Platform: ${label(id)} [auto-detected from cookie string].`));
-      return PLATFORMS[id];
-    }
-  }
-  return PLATFORMS.xhs;
 }

@@ -4,32 +4,16 @@
 
 [English](#english) | 中文
 
-> ### 最快上手方式
->
-> 把这段话发给你的 AI 助手（Claude Code、Cursor、Codex、Windsurf、OpenClaw 等）：
->
-> **"帮我用 npm 安装 `@lucasygu/redbook` 这个小红书 CLI 工具，然后运行 `redbook whoami` 验证是否能正常连接。GitHub 地址：https://github.com/lucasygu/redbook"**
->
-> OpenClaw 用户也可以直接：**`clawhub install redbook`**
->
-> AI 会自动完成安装、验证连接、处理可能的 Cookie 问题。你只需要确保已在 Chrome 中登录 xiaohongshu.com。
->
-> 安装完成后，试试：**"帮我分析'AI编程'这个话题在小红书上的竞争格局"** —— AI 会自动搜索关键词、分析互动数据、发现头部博主、给出内容建议。
+## 使用此分支
 
-## 安装
+在已审查的源码目录运行 `npm ci --ignore-scripts && npm test`，再用 `node dist/cli.js --help` 查看命令。手动 Cookie 默认仅用于国内小红书，国际版需指定 `--global`。图文渲染禁止外部资源和脚本。
 
-```bash
-npm install -g @lucasygu/redbook
-# 或通过 ClawHub（OpenClaw 生态）
-clawhub install redbook
-```
-
-需要 Node.js >= 22。支持 **macOS、Windows、Linux**。使用 Chrome 浏览器的 Cookie —— 请先在 Chrome 中登录 xiaohongshu.com。
+需要 Node.js >= 22.12。支持 **macOS、Windows、Linux**。使用 Chrome 浏览器的 Cookie —— 请先在 Chrome 中登录 xiaohongshu.com。
 
 安装后运行 `redbook whoami` 验证连接。CLI 会自动检测所有 Chrome 配置文件，找到你的小红书登录状态。
 
-- **macOS** —— 如果遇到钥匙串弹窗，请点击"始终允许"
-- **Windows** —— Chrome 127+ 使用了 App-Bound Encryption，CLI 会自动启动 Chrome headless 模式读取 Cookie（需要先关闭 Chrome）。如果自动提取失败，可以用 `--cookie-string` 手动传入
+- **macOS** —— 仅在信任请求时选择「允许一次」。
+- **Windows** —— Chrome 可能无法提供登录态。此版本不启动调试浏览器读取 Cookie。
 
 ## 能做什么
 
@@ -241,7 +225,7 @@ redbook account-report "<profileUrl1>" "<profileUrl2>" --max-pages 2 --json
 
 **可选依赖：** 需要安装 `puppeteer-core` 和 `marked`：
 ```bash
-npm install -g puppeteer-core marked
+npm install -g puppeteer-core@26.3.0 marked
 ```
 
 ### 发布选项（post）
@@ -261,12 +245,12 @@ npm install -g puppeteer-core marked
 | 问题 | 解决方案 |
 |------|----------|
 | `No 'a1' cookie found` | 在 Chrome 中登录 xiaohongshu.com，然后重试 |
-| Windows 上 `-101` 错误 | Chrome 127+ 的 App-Bound Encryption 导致。先**关闭 Chrome**，再运行命令（CLI 会自动启动 Chrome headless 读取 Cookie）。如仍失败，用 `--cookie-string` 手动传入 |
+| Windows 上 `-101` 错误 | 检查登录状态。Chrome 可能限制外部读取。 |
 | Windows `--cookie-string` 用法 | Chrome 按 F12 → Application → Cookies → xiaohongshu.com，复制 `a1` 和 `web_session` 的值：`redbook whoami --cookie-string "a1=值; web_session=值"` |
-| macOS 钥匙串弹窗 | 输入密码后点击"始终允许"，CLI 需要读取 Chrome 的加密 Cookie |
+| macOS 钥匙串弹窗 | 仅在信任请求时选择「允许一次」。 |
 | 多个 Chrome 配置文件 | CLI 自动扫描所有配置文件（macOS / Windows / Linux）。如需指定：`--chrome-profile "Profile 1"` |
 | 使用 Brave/Arc 等浏览器 | 尝试 `--cookie-source safari`，或在 Chrome 中登录 |
-| `user` / `user-posts` / `comments` 报 `code=-1`（HTTP 406） | 请求签名被拒绝，通常是小红书更新了网页签名。升级到最新版：`npm i -g @lucasygu/redbook@latest` |
+| `user` / `user-posts` / `comments` 报 `code=-1`（HTTP 406） | 请求签名被拒绝，通常是小红书更新了网页签名。请检查此分支的更新 |
 | `search` 报 `-104`（当前登录账号没有权限访问） | 小红书按账号限制接口权限，不是 Cookie 或签名问题。`whoami` / `feed` / `read` 正常、只有 `search` 报 `-104` 时，换一个账号或改用浏览器搜索。新号、未养号的账号，以及高频调用或触发过风控的账号都可能遇到 |
 | 用小红书号（纯数字）查用户失败 | `user` / `user-posts` 需要主页 URL 里 24 位的用户 ID（`/user/profile/<id>`），不是小红书号。直接传完整主页 URL 最稳妥 |
 
@@ -274,10 +258,10 @@ npm install -g puppeteer-core marked
 
 `redbook` 从 Chrome 读取小红书的登录 Cookie，然后用 TypeScript 实现的签名算法对 API 请求签名。
 
-**三层 Cookie 提取策略：**
+**Cookie 来源**
 1. **sweet-cookie**（快速路径）—— 直接读取 Chrome 的 SQLite 数据库，macOS 上即开即用
-2. **CDP 回退**（Windows 自动触发）—— 启动 Chrome headless，通过 DevTools Protocol 读取 Cookie，绕过 Chrome 127+ 的 App-Bound Encryption
-3. **`--cookie-string`**（手动兜底）—— 从 Chrome DevTools 复制 Cookie 字符串，任何平台通用
+不会回退到全浏览器 Cookie 读取。
+2. **`--cookie-string`**（手动兜底）—— 从 Chrome DevTools 复制 Cookie 字符串，任何平台通用
 
 **两套签名系统：**
 - **主 API**（`edith.xiaohongshu.com`）—— 读取：搜索、推荐页、笔记、评论、用户资料。使用 144 字节 x-s 签名（v4.3.1）
@@ -309,7 +293,7 @@ npm install -g puppeteer-core marked
 
 ### Claude Code
 
-安装后自动注册为 Claude Code 技能。在 Claude Code 中使用 `/redbook` 命令：
+在源码目录执行 `npm run skill:install` 可安装并覆盖同名 Skill（会删除原目录，请先备份）。普通安装不改动 Skill。
 
 ```
 /redbook search "AI编程"                        # 搜索笔记
@@ -327,15 +311,6 @@ npm install -g puppeteer-core marked
 
 Claude 会自动组合多个命令，解析 JSON 数据，输出结构化分析报告。
 
-### OpenClaw / ClawHub
-
-官方支持 [OpenClaw](https://openclaw.ai) 和 [ClawHub](https://docs.openclaw.ai/tools/clawhub) 生态。通过 ClawHub 安装：
-
-```bash
-clawhub install redbook
-```
-
-安装后在 OpenClaw 中可直接使用所有 `redbook` 命令。SKILL.md 同时兼容 Claude Code 和 OpenClaw 两个生态。
 
 ## 编程接口
 
@@ -374,32 +349,16 @@ Cookie 提取使用 [@steipete/sweet-cookie](https://github.com/nicklockwood/swe
 
 A fast CLI tool for [Xiaohongshu (小红书 / RED)](https://www.xiaohongshu.com) — search notes, read content, analyze creators, and publish posts. Uses browser cookie auth (no API key needed).
 
-> ### Easiest way to get started
->
-> Paste this to your AI coding agent (Claude Code, Cursor, Codex, Windsurf, OpenClaw, etc.):
->
-> **"Install the `@lucasygu/redbook` Xiaohongshu CLI tool via npm and run `redbook whoami` to verify it works. Repo: https://github.com/lucasygu/redbook"**
->
-> OpenClaw users can also run: **`clawhub install redbook`**
->
-> The agent will handle installation, verify the connection, and troubleshoot any cookie issues. Just make sure you're logged into xiaohongshu.com in Chrome first.
->
-> Once installed, try: **"Analyze the competitive landscape for 'AI编程' on Xiaohongshu"** — the agent will search keywords, analyze engagement data, profile top creators, and suggest content opportunities.
+## Install this fork
 
-## Install
+From a reviewed checkout, run `npm ci --ignore-scripts && npm test`, then `node dist/cli.js --help`. Manual cookies default to mainland XHS. Use `--global` for RedNote. Rendering blocks external resources and scripts.
 
-```bash
-npm install -g @lucasygu/redbook
-# Or via ClawHub (OpenClaw ecosystem)
-clawhub install redbook
-```
-
-Requires Node.js >= 22. Supports **macOS, Windows, and Linux**. Uses cookies from your Chrome browser session — you must be logged into xiaohongshu.com in Chrome.
+Requires Node.js >= 22.12. Supports **macOS, Windows, and Linux**. Uses cookies from your Chrome browser session — you must be logged into xiaohongshu.com in Chrome.
 
 After installing, run `redbook whoami` to verify the connection. The CLI auto-detects all Chrome profiles to find your XHS session.
 
-- **macOS** — If Keychain prompt appears, click "Always Allow"
-- **Windows** — Chrome 127+ uses App-Bound Encryption. The CLI auto-launches Chrome headless to read cookies (close Chrome first). If auto-extraction fails, use `--cookie-string` as fallback
+- **macOS** — Choose Allow Once only for a trusted request.
+- **Windows** — Chrome may restrict cookie access. This fork does not launch Chrome for cookie extraction.
 
 ## What You Can Do
 
@@ -612,7 +571,7 @@ Render a markdown file to styled PNG image cards. Uses your existing Chrome for 
 
 **Optional dependencies:** Requires `puppeteer-core` and `marked`:
 ```bash
-npm install -g puppeteer-core marked
+npm install -g puppeteer-core@26.3.0 marked
 ```
 
 ### Post Options
@@ -632,12 +591,12 @@ Publishing **frequently triggers captcha** (type=124). Image upload works, but t
 | Problem | Solution |
 |---------|----------|
 | `No 'a1' cookie found` | Log into xiaohongshu.com in Chrome, then retry |
-| Windows `-101` error | Chrome 127+ App-Bound Encryption. **Close Chrome first**, then re-run (CLI auto-launches Chrome headless to read cookies). If it still fails, use `--cookie-string` |
+| Windows `-101` error | Check login status. Browser access may be restricted. |
 | Windows `--cookie-string` | Press F12 in Chrome → Application → Cookies → xiaohongshu.com. Copy `a1` and `web_session` values: `redbook whoami --cookie-string "a1=VALUE; web_session=VALUE"` |
-| macOS Keychain prompt | Enter your password and click "Always Allow" — the CLI needs to decrypt Chrome's cookies |
+| macOS Keychain prompt | Choose Allow Once only for a trusted request. |
 | Multiple Chrome profiles | The CLI auto-scans all profiles (macOS / Windows / Linux). To pick one: `--chrome-profile "Profile 1"` |
 | Using Brave/Arc/other | Try `--cookie-source safari`, or log into xiaohongshu.com in Chrome |
-| `user` / `user-posts` / `comments` return `code=-1` (HTTP 406) | XHS rejected the request signature, usually after a web signing update. Upgrade: `npm i -g @lucasygu/redbook@latest` |
+| `user` / `user-posts` / `comments` return `code=-1` (HTTP 406) | XHS rejected the request signature, usually after a web signing update. Check this fork for updates |
 | `search` returns `-104` ("no permission for this account") | An account-level API restriction from XHS, not a cookie or signing bug. If `whoami` / `feed` / `read` work but `search` returns `-104`, try another account or search in the browser. New or barely used accounts, and accounts that made heavy API calls or tripped risk control, can both hit this |
 | Looking up a user by Red ID (all digits) fails | `user` / `user-posts` need the 24-character user ID from the profile URL (`/user/profile/<id>`), not the 小红书号. Passing the full profile URL is safest |
 
@@ -645,10 +604,10 @@ Publishing **frequently triggers captcha** (type=124). Image upload works, but t
 
 `redbook` reads your XHS session cookies from Chrome and signs API requests using a TypeScript port of the XHS signing algorithm.
 
-**Three-tier cookie extraction:**
+**Cookie sources**
 1. **sweet-cookie** (fast path) — reads Chrome's SQLite cookie database directly. Works instantly on macOS
-2. **CDP fallback** (auto on Windows) — launches Chrome headless and reads cookies via DevTools Protocol, bypassing Chrome 127+ App-Bound Encryption
-3. **`--cookie-string`** (manual fallback) — paste cookie values from Chrome DevTools. Works on any platform
+No browser-wide cookie fallback.
+2. **`--cookie-string`** (manual fallback) — paste cookie values from Chrome DevTools. Works on any platform
 
 **Two signing systems:**
 - **Main API** (`edith.xiaohongshu.com`) — for reading: search, feed, notes, comments, user profiles. Uses x-s signature with 144-byte payload (v4.3.1).
@@ -680,7 +639,7 @@ See [SKILL.md](SKILL.md) for full module documentation and composed workflows.
 
 ### Claude Code
 
-Installs automatically as a Claude Code skill. Use `/redbook` in Claude Code:
+Run `npm run skill:install` from source to replace the existing skill (back up the directory first). Normal installation leaves skills alone.
 
 ```
 /redbook search "AI编程"                        # Search notes
@@ -698,15 +657,6 @@ You can give natural language instructions for complex tasks:
 
 Claude will automatically combine multiple commands, parse JSON data, and produce structured analysis reports.
 
-### OpenClaw / ClawHub
-
-Officially supports [OpenClaw](https://openclaw.ai) and [ClawHub](https://docs.openclaw.ai/tools/clawhub). Install via ClawHub:
-
-```bash
-clawhub install redbook
-```
-
-All `redbook` commands are available in OpenClaw after installation. The SKILL.md is compatible with both Claude Code and OpenClaw ecosystems.
 
 ## Programmatic Usage
 

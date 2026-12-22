@@ -26,7 +26,7 @@ tags:
 
 Use the `redbook` CLI to search notes, read content, analyze creators, automate engagement, and research topics on Xiaohongshu (小红书/RED).
 
-**OpenClaw users:** Install via `clawhub install redbook` or `npm install -g @lucasygu/redbook`.
+Use the reviewed fork build. Do not replace it with the upstream package.
 
 > **⚠️ Research discipline (read this first).** XHS 风控 throttles *reading*, not just writing. Any research that reads more than a handful of notes MUST run through the **[Research Loop](#research-loop--rate-limit-safe-long-running-research)** — **human-paced by default** (~20 s/note, one at a time; a typical job finishes in tens of minutes, large ones spread across the day). Hammering `read` / `comments` / `analyze-viral` in a tight loop trips captcha / IP block (300012) within a few dozen hits and degrades the account for hours. ⚡ Fast mode is **emergency-only** and requires a printed warning + explicit user opt-in. Never fire reads in parallel or with zero delay.
 
@@ -520,7 +520,7 @@ More content...
 - Purely offline — no XHS API or cookies required
 - Output images are ready for `redbook post --images cover.png card_1.png ...`
 
-**Dependencies:** Requires `puppeteer-core` and `marked` (optional, install with `npm install -g puppeteer-core marked`).
+**Dependencies:** Requires `puppeteer-core` and `marked` (optional, install with `npm install -g puppeteer-core@26.3.0 marked`).
 
 **Composition with other modules:**
 - Pairs with Module H (Content Brainstorm) — generate content ideas, write markdown, render to cards
@@ -1040,7 +1040,7 @@ redbook render content.md --pagination separator --json
 - `--height <n>`: Card height in px (default: 1440)
 - `--dpr <n>`: Device pixel ratio (default: 2)
 
-**Requires:** `puppeteer-core` and `marked` (`npm install -g puppeteer-core marked`). Does NOT require XHS cookies — purely offline rendering.
+**Requires:** `puppeteer-core` and `marked` (`npm install -g puppeteer-core@26.3.0 marked`). Does NOT require XHS cookies — purely offline rendering.
 
 **Override Chrome path:** Set `CHROME_PATH` environment variable if Chrome is not in the standard location.
 
@@ -1252,4 +1252,4 @@ const topics = await client.searchTopics("Claude Code");
 - Node.js >= 22
 - Logged into xiaohongshu.com in Chrome (or Safari/Firefox with `--cookie-source`)
 - macOS (cookie extraction uses native keychain access)
-- **For card rendering only:** `puppeteer-core` and `marked` (`npm install -g puppeteer-core marked`). Uses your existing Chrome — no additional browser download.
+- **For card rendering only:** `puppeteer-core` and `marked` (`npm install -g puppeteer-core@26.3.0 marked`). Uses your existing Chrome — no additional browser download.

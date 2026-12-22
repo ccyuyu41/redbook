@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import kleur from "kleur";
-import { extractCookiesViaCdp } from "./cdp-cookies.js";
+import { PLATFORMS } from "./platform.js";
 
 export interface XhsCookies {
   a1: string;
@@ -161,8 +161,8 @@ function buildNoCookieError(
     );
   } else {
     lines.push(
-      "  1. Keychain access: when macOS prompts for your password, click 'Always Allow'",
-      "     to avoid being asked again. If you clicked 'Deny', re-run the command.",
+      "  1. Keychain access: when macOS prompts for your password, choose 'Allow Once'",
+      "     only if you trust the request.",
       "  2. Login: open Chrome and visit https://www.xiaohongshu.com/ — make sure you",
       "     are logged in and can see your feed.",
       "  3. Cookie expired: even if Chrome shows you as logged in, the 'a1' cookie may",
@@ -216,6 +216,9 @@ async function extractViaSweetCookie(
   log: (msg: string) => void,
   cookieUrl: string
 ): Promise<XhsCookies> {
+  if (cookieUrl !== PLATFORMS.xhs.cookieUrl && cookieUrl !== PLATFORMS.rednote.cookieUrl) {
+    throw new Error("Unsupported cookie origin");
+  }
   // Explicit profile or non-Chrome browser: single try
   if (chromeProfile || source !== "chrome") {
     log(`Reading cookies from ${source}${chromeProfile ? ` (profile: ${chromeProfile})` : ""}...`);
@@ -310,15 +313,6 @@ async function extractViaSweetCookie(
   return found[0].cookies as XhsCookies;
 }
 
-/**
- * Extract XHS cookies from browser cookie store.
- *
- * Strategy (for Chrome source):
- *  1. Try sweet-cookie (direct SQLite read + DPAPI/Keychain decrypt)
- *  2. If incomplete (common on Windows with Chrome 127+ App-Bound Encryption),
- *     fall back to CDP — launch Chrome headless and read cookies via DevTools Protocol
- *  3. If both fail, throw with detailed troubleshooting for the user's platform
- */
 export async function extractCookies(
   source: CookieSource = "chrome",
   chromeProfile?: string,
@@ -326,55 +320,7 @@ export async function extractCookies(
 ): Promise<XhsCookies> {
   const log = (msg: string) => console.error(kleur.dim(msg));
 
-  // 1. Try sweet-cookie (fast path — works on macOS, some Windows/Linux)
-  try {
-    return await extractViaSweetCookie(source, chromeProfile, log, cookieUrl);
-  } catch (sweetCookieErr) {
-    // For non-Chrome sources, no CDP fallback — rethrow
-    if (source !== "chrome") {
-      throw sweetCookieErr;
-    }
-
-    // 2. Try CDP fallback (Chrome only)
-    console.error("");
-    console.error(
-      kleur.yellow(
-        "Standard cookie extraction failed. Trying Chrome DevTools Protocol (CDP) fallback..."
-      )
-    );
-    console.error(
-      kleur.dim(
-        "CDP launches Chrome headless to read cookies directly, bypassing encryption."
-      )
-    );
-    console.error("");
-
-    try {
-      const cdpResult = await extractCookiesViaCdp({
-        profile: chromeProfile,
-        log,
-      });
-
-      if (cdpResult && hasRequiredCookies(cdpResult.cookies)) {
-        console.error(kleur.green("Authenticated via Chrome DevTools Protocol (CDP)."));
-        return cdpResult.cookies as XhsCookies;
-      }
-
-      if (cdpResult && cdpResult.cookies.a1 && !cdpResult.cookies.web_session) {
-        console.error(
-          kleur.yellow(
-            "CDP also returned incomplete cookies (a1 found, web_session missing).\n" +
-              "You may not be logged in to xiaohongshu.com, or your session has expired."
-          )
-        );
-      }
-    } catch {
-      // CDP also failed — fall through to rethrow original error
-    }
-
-    // 3. Both failed — rethrow original sweet-cookie error (has detailed troubleshooting)
-    throw sweetCookieErr;
-  }
+  return extractViaSweetCookie(source, chromeProfile, log, cookieUrl);
 }
 
 /**

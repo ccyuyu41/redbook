@@ -595,11 +595,18 @@ export async function renderCards(
   const browser = await launch.call(puppeteer.default ?? puppeteer, {
     executablePath: chromePath,
     headless: true,
-    args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-gpu"],
+    args: ["--disable-gpu"],
   });
 
   try {
     const page = await browser.newPage();
+    // Treat Markdown and embedded HTML as untrusted. Render offline.
+    await page.setJavaScriptEnabled(false);
+    await page.setRequestInterception(true);
+    page.on("request", (request: import("puppeteer-core").HTTPRequest) => {
+      if (request.url().startsWith("data:")) void request.continue();
+      else void request.abort();
+    });
     await page.setViewport({
       width: opts.width,
       height: opts.height,

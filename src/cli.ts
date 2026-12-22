@@ -46,7 +46,7 @@ import {
   type XhsCookies,
 } from "./lib/cookies.js";
 import { resolvePlatform, type PlatformId } from "./lib/platform.js";
-import { detectPlatform, detectPlatformForCookies } from "./lib/detect.js";
+import { detectPlatform } from "./lib/detect.js";
 import { XhsClient, XhsApiError } from "./lib/client.js";
 import { analyzeViral, formatViralAnalysis } from "./lib/analyze.js";
 import {
@@ -91,7 +91,7 @@ function addCookieOption(cmd: Command): Command {
     )
     .option(
       "--platform <name>",
-      "Force backend: 'xhs' (mainland xiaohongshu.com) or 'rednote' (global rednote.com). Default: auto-detect from your login."
+      "Force backend: 'xhs' (mainland xiaohongshu.com) or 'rednote' (global rednote.com). Default: detect browser login, or xhs for manual cookies."
     )
     .option(
       "--global",
@@ -291,7 +291,7 @@ async function getClient(cookieSource: string, chromeProfile?: string, cookieStr
       cookieString ? "--cookie-string" : "REDBOOK_COOKIE_STRING"
     );
     console.error(kleur.dim(cookieString ? "Using manual cookie string." : "Using REDBOOK_COOKIE_STRING."));
-    const cfg = explicit ? resolvePlatform(explicit) : await detectPlatformForCookies(cookies);
+    const cfg = resolvePlatform(explicit);
     return new XhsClient(cookies, cfg);
   }
 
@@ -299,6 +299,9 @@ async function getClient(cookieSource: string, chromeProfile?: string, cookieStr
   const savedCookiePath = defaultCookieFileForRead();
   if (savedCookiePath) {
     const saved = loadSavedCookieFile(savedCookiePath);
+    if (explicit && saved.platform && resolvePlatform(explicit).id !== saved.platform) {
+      throw new Error("Saved cookie platform does not match requested platform");
+    }
     const cfg = explicit
       ? resolvePlatform(explicit)
       : saved.platform

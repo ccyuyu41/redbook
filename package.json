@@ -24,12 +24,13 @@
     "build": "tsc && chmod +x dist/cli.js",
     "dev": "tsc --watch",
     "prepublishOnly": "npm run build",
-    "postinstall": "node scripts/postinstall.js",
-    "preuninstall": "node scripts/preuninstall.js",
-    "start": "node dist/cli.js"
+    "start": "node dist/cli.js",
+    "skill:install": "node scripts/install-skill.js",
+    "skill:remove": "node scripts/preuninstall.js",
+    "test": "npm run build && node --test test/*.test.mjs"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0"
   },
   "keywords": [
     "xiaohongshu",
@@ -50,13 +51,13 @@
     "url": "https://github.com/lucasygu/redbook/issues"
   },
   "dependencies": {
-    "@steipete/sweet-cookie": "^0.1.0",
+    "@steipete/sweet-cookie": "0.5.1",
     "commander": "^13.1.0",
     "kleur": "^4.1.5"
   },
   "peerDependencies": {
-    "puppeteer-core": ">=21.0.0",
-    "marked": ">=9.0.0"
+    "marked": ">=9.0.0",
+    "puppeteer-core": "^26.3.0"
   },
   "peerDependenciesMeta": {
     "puppeteer-core": {
@@ -68,8 +69,8 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "puppeteer-core": "^24.0.0",
     "marked": "^15.0.0",
+    "puppeteer-core": "26.3.0",
     "typescript": "^5.7.0"
   }
 }
