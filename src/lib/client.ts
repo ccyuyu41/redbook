@@ -43,7 +43,19 @@ export class XhsClient {
 
   constructor(cookies: XhsCookies, platform: PlatformConfig = PLATFORMS.xhs) {
     this.cookies = cookies;
-    this.platform = platform;
+    const id = platform.id;
+    if (id !== "xhs" && id !== "rednote") throw new Error("Unsupported platform");
+    this.platform = PLATFORMS[id];
+  }
+
+  private request(url: string, init: RequestInit): Promise<Response> {
+    const target = new URL(url);
+    const { edithHost, creatorHost, homeUrl, uploadHost } = PLATFORMS[this.platform.id];
+    if (target.protocol !== "https:" || target.username || target.password ||
+        ![edithHost, creatorHost, homeUrl, uploadHost].includes(target.origin)) {
+      throw new Error("Untrusted request destination");
+    }
+    return fetch(target, { ...init, redirect: "error" });
   }
 
   /** Which backend this client talks to ("xhs" | "rednote"). */
@@ -72,7 +84,7 @@ export class XhsClient {
   ): Promise<unknown> {
     const fullUri = buildGetUri(uri, params);
     const url = `${this.platform.edithHost}${fullUri}`;
-    const send = (signFormat: SignFormat) => fetch(url, {
+    const send = (signFormat: SignFormat) => this.request(url, {
       method: "GET",
       headers: {
         ...this.baseHeaders(),
@@ -97,7 +109,7 @@ export class XhsClient {
     const signHeaders = signMainApi("POST", uri, this.cookies, undefined, data, undefined, this.platform.signLocation);
     const url = `${this.platform.edithHost}${uri}`;
 
-    const res = await fetch(url, {
+    const res = await this.request(url, {
       method: "POST",
       headers: { ...this.baseHeaders(), ...signHeaders },
       body: JSON.stringify(data),
@@ -129,7 +141,7 @@ export class XhsClient {
       : uri;
 
     const host = this.creatorHost(uri);
-    const res = await fetch(`${host}${fullUri}`, {
+    const res = await this.request(`${host}${fullUri}`, {
       method: "GET",
       headers: {
         ...this.baseHeaders(),
@@ -150,7 +162,7 @@ export class XhsClient {
     const sign = signCreator(`url=${uri}`, data, this.cookies.a1);
 
     const host = this.creatorHost(uri);
-    const res = await fetch(`${host}${uri}`, {
+    const res = await this.request(`${host}${uri}`, {
       method: "POST",
       headers: {
         ...this.baseHeaders(),
@@ -463,7 +475,7 @@ export class XhsClient {
     xsecToken: string
   ): Promise<unknown> {
     const url = `${this.platform.homeUrl}/explore/${noteId}?xsec_token=${xsecToken}&xsec_source=pc_feed`;
-    const res = await fetch(url, {
+    const res = await this.request(url, {
       headers: {
         "user-agent": USER_AGENT,
         referer: `${this.platform.homeUrl}/`,
@@ -534,7 +546,7 @@ export class XhsClient {
     boardId: string
   ): Promise<unknown> {
     const url = `${this.platform.homeUrl}/board/${boardId}`;
-    const res = await fetch(url, {
+    const res = await this.request(url, {
       headers: {
         "user-agent": USER_AGENT,
         accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -658,7 +670,7 @@ export class XhsClient {
     const fileData = fs.readFileSync(filePath);
     const url = `${this.platform.uploadHost}/${fileId}`;
 
-    const res = await fetch(url, {
+    const res = await this.request(url, {
       method: "PUT",
       headers: {
         "X-Cos-Security-Token": token,

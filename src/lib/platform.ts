@@ -51,19 +51,11 @@ export const PLATFORMS: Record<PlatformId, PlatformConfig> = {
   },
 };
 
-/**
- * Resolve a platform config from an explicit id, the REDBOOK_PLATFORM env var,
- * or the default (xhs). Accepts "global" as an alias for "rednote".
- * Host env overrides (REDBOOK_EDITH_HOST / REDBOOK_CREATOR_HOST) are honored
- * for probing/testing alternate API hosts.
- */
+// Keep the trusted origins independent of environment and caller-supplied URLs.
+for (const config of Object.values(PLATFORMS)) Object.freeze(config);
+Object.freeze(PLATFORMS);
+
 export function resolvePlatform(explicit?: string): PlatformConfig {
   const raw = (explicit || process.env.REDBOOK_PLATFORM || "xhs").toLowerCase();
-  const base =
-    raw === "rednote" || raw === "global" ? PLATFORMS.rednote : PLATFORMS.xhs;
-  return {
-    ...base,
-    edithHost: process.env.REDBOOK_EDITH_HOST || base.edithHost,
-    creatorHost: process.env.REDBOOK_CREATOR_HOST || base.creatorHost,
-  };
+  return raw === "rednote" || raw === "global" ? PLATFORMS.rednote : PLATFORMS.xhs;
 }
